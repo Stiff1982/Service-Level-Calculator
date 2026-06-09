@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Service Level Calculator</title>
+<style>
+body {font-family: Arial;background:#28323c;padding:10px;color:#fafaf5;margin:0;}
+.wrapper {display:flex;flex-wrap:wrap;gap:15px;}
+.container {flex:1;min-width:300px;background:#fafaf5;color:#28323c;padding:15px;border-radius:10px;border-top:6px solid #d73237;}
+input, select, button {width:100%;padding:10px;margin-top:8px;font-size:16px;}
+button {background:#d73237;color:white;border:none;cursor:pointer;}
+.course-row{margin-top:10px;padding:10px;border:1px solid #ccc;border-radius:6px;text-align:left;}
+.course-row input[type='checkbox']{width:auto;display:block;margin-top:5px;}
+.result {margin-top:10px;padding:10px;background:#b4c3aa;border-radius:8px;}
+.recommend {background:#fff3cd;padding:10px;border-radius:6px;margin-top:10px;}
+.contact {font-size:13px;color:#555;margin-top:5px;}
+@media (max-width:768px){.wrapper{flex-direction:column;}}
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+<div class="container">
+<h1>Service Level Calculator</h1>
+
+<label>Customer Type</label>
+<select id="userType" onchange="updateAll()">
+<option value="">-- Select Type --</option>
+<option>Customer</option>
+<option>Distributor</option>
+<option>Partner</option>
+<option>Integrator</option>
+</select>
+
+<h3>Add Course</h3>
+<select id="courseDropdown"></select>
+<label>Course Completed</label>
+<input type="checkbox" id="activeCheck" style="width:auto;display:block;">
+<input type="date" id="activeDate">
+<button onclick="addCourse()">Add Course</button>
+
+<h3>Selected Courses</h3>
+<div id="courseList"></div>
+
+<div class="result">Service Level: <b id="serviceLevel">1</b></div>
+</div>
+
+<div class="container">
+<h2>Qualifications</h2>
+<div id="qualificationsBox"></div>
+<h2>Recommendations</h2>
+<div id="recommendBox"></div>
+</div>
+
+</div>
+
+<script>
+const courses=[
+"USA-SYS-1000: Certified Warranty Repair; Overview",
+"USA-SYS-1001: Certified Warranty Repair; MIG and TIG Torches",
+"USA-SYS-1100: Certified Warranty Repair; TransSteel",
+"USA-SYS-1110: Certified Warranty Repair; Fortis",
+"USA-SYS-1200: Certified Warranty Repair; TPSi/iWave",
+"USA-SYS-5200: Certified Warranty Repair; Professional Welding Tools (PWT)",
+"USA-SYS-1700: Robotic Configurations, Interfaces, and Signaling",
+"USA-SYS-1812: Intelligent Series Navigation",
+"USA-SYS-3012: Certified Installation & Service I; System Diagnostics",
+"USA-SKL-1410: Electrical Theory",
+"USA-APP-1205: TPSi General Overview",
+"USA-APP-1230: TPSi CMT",
+"USA-APP-1220: TPSi Pulse",
+"USA-APP-1300: iWave",
+"USA-APP-1705: Robotic Optimization"
+];
+
+let selectedCourses=[];
+const warrantyCourses=courses.filter(c=>c.includes("Certified Warranty Repair"));
+
+function populateDropdown(){
+ const dd=document.getElementById('courseDropdown');
+ dd.innerHTML="<option value=''>-- Choose a course --</option>";
+ courses.forEach(c=>{
+  let o=document.createElement('option');
+  o.value=c;
+  o.text=c;
+  dd.appendChild(o);
+ });
+}
+
+function addCourse(){
+ let c=document.getElementById('courseDropdown').value;
+ let chk=document.getElementById('activeCheck').checked;
+ let d=document.getElementById('activeDate').value;
+ if(c && !selectedCourses.find(x=>x.course===c)){
+  selectedCourses.push({course:c,completed:chk,date:d});
+  renderCourses(); updateAll();
+ }
+}
+
+function updateCourse(i){
+ selectedCourses[i].completed=document.getElementById('chk'+i).checked;
+ selectedCourses[i].date=document.getElementById('date'+i).value;
+ updateAll();
+}
+
+function renderCourses(){
+ let list=document.getElementById('courseList'); list.innerHTML='';
+ selectedCourses.forEach((c,i)=>{
+  list.innerHTML+=`<div class="course-row">
+  <div><b>${c.course}</b></div>
+  <div>Course Completed</div>
+  <input type="checkbox" id="chk${i}" ${c.completed?'checked':''} onchange="updateCourse(${i})">
+  <input type="date" id="date${i}" value="${c.date}" onchange="updateCourse(${i})">
+  </div>`;
+ });
+}
+
+function getCompleted(){return selectedCourses.filter(c=>c.completed&&c.date);} 
+
+function calcLevel(){
+ let names=getCompleted().map(c=>c.course);
+ let level=1;
+ if(names.some(c=>c.includes('1001')||c.includes('1100')||c.includes('1110')||c.includes('1200')||c.includes('5200')||c.includes('3012'))) level=3;
+ if(warrantyCourses.every(c=>names.includes(c))) level=4;
+ document.getElementById('serviceLevel').innerText=level;
+ return level;
+}
+
+function renderQualifications(){
+ let box=document.getElementById('qualificationsBox'); box.innerHTML='';
+ let completed=getCompleted();
+
+ completed.forEach(c=>{
+  let div=document.createElement('div');
+
+  if(c.course.includes('Certified Warranty Repair') || c.course.includes('3012')){
+   let d=new Date(c.date);
+   let exp=new Date(d); exp.setFullYear(exp.getFullYear()+2);
+   let today=new Date();
+   let diff=Math.ceil((exp-today)/(1000*60*60*24));
+
+   let contact=`<div class="contact">Contact Fronius:<br>
+   <a href="tel:18773766487">1-877-Fronius</a> | 
+   <a href="mailto:tcc_usa_businessacademy@fronius.com">Email Training</a></div>`;
+
+   if(today>exp) div.innerHTML=`❌ ${c.course} (Expired)${contact}`;
+   else if(diff<90) div.innerHTML=`⚠ ${c.course} (Expires soon)${contact}`;
+   else div.innerHTML=`✅ ${c.course}`;
+  } else {
+   div.innerHTML=`✅ ${c.course}`;
+  }
+
+  box.appendChild(div);
+ });
+}
+
+function renderRecommendations(){
+ let box=document.getElementById('recommendBox'); box.innerHTML='';
+ let user=document.getElementById('userType').value;
+ let names=getCompleted().map(c=>c.course);
+ let level=calcLevel();
+
+ if(user==='Partner' && level===3){
+  warrantyCourses.forEach(c=>{
+   if(!names.includes(c) && !c.includes('3012')){
+    let div=document.createElement('div');
+    div.className='recommend';
+    div.innerText=`Complete ${c.split(';')[1]||c} to reach Service Level 4`;
+    box.appendChild(div);
+   }
+  });
+ }
+}
+
+function updateAll(){
+ calcLevel();
+ renderQualifications();
+ renderRecommendations();
+}
+
+window.onload=populateDropdown;
+</script>
+</body>
+</html>
